@@ -1,4 +1,4 @@
-# TC Auto Orient - Automatic Installer v8
+# TC Auto Orient - Automatic Installer v9
 
 Extract the complete ZIP and run **Install.cmd**. Select your installed Revit
 versions and click Install. If Revit is running, use **Close Revit and Retry**
@@ -10,7 +10,17 @@ needed zero-port visibility upgrade. No manual family loading, preparation,
 ribbon panel, or Update Labels command is required. Save the project normally
 to retain the loaded family and changes.
 
-## Left/right label and mirror correction (v8)
+## Top/bottom label correction (v9)
+
+Top/bottom-facing (north/south) devices now exchange the port-number and cable-ID
+positions from v8. Left/right-facing (east/west) devices keep the v8 mapping.
+Mirror correction and text rotation are retained. Reinstall with Install.cmd
+and reopen your project to synchronize existing automatic devices.
+
+All three release DLLs were rebuilt; 139 orientation checks passed.
+The updated vertical layout has not been visually verified in live Revit.
+
+## Left/right label and mirror correction (v8 history)
 
 Only left/right-facing (east/west) devices exchange the port-number and cable-ID
 positions from v7. Top/bottom-facing (north/south) devices keep the v7 mapping.
@@ -56,7 +66,7 @@ the new family becomes available for placement automatically.
 
 ## Automatic behavior
 
-The v8 left/right-only number/ID correction is in effect. Rotating or placing devices
+The v9 top/bottom and v8 left/right number/ID corrections are in effect. Rotating or placing devices
 updates their label arrangement. A port count of zero hides the port number;
 the cable ID and symbol remain visible. More than one port uses shading.
 
@@ -100,4 +110,5 @@ Revit 2024/2025/2026 builds, 139 orientation checks, 14 installer checks,
 2024/2025 install/uninstall, and setup form construction passed. No live Revit
 family-loading or ribbon-removal verification was performed for this release.
 See `VALIDATION.txt` for details and historical results.
+
 

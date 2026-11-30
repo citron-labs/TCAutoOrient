@@ -1,3 +1,9 @@
+Top/bottom label correction (v9) - 2026-11-30
+- Exchanges north/south number and cable-ID positions from v8.
+- Preserves v8 east/west positions, reflection compensation and mirror normalization.
+- 139 orientation checks passed for cardinal directions, nearby angles and reflection.
+- Revit 2024/2025/2026 release builds passed with zero warnings/errors.
+- Live rendered vertical labels remain unverified in Revit.
 Left/right labels and mirror normalization (v8) - 2026-11-30
 - Swaps east/west label selection only; north/south remains identical to v7.
 - Normalizes mirrored automatic devices on idle, then updates label selection.
@@ -83,3 +89,6 @@ Limits:
 - No native-2026-saved family/project is included; upgrade the supplied models.
 
 
+
+
+V9 installer verification: 9 bundled payload checks, 14 installer checks, and isolated 2024/2025 installation/uninstallation passed.
