@@ -54,7 +54,7 @@ namespace TCAutoOrient {
      var folder=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),"TC Auto Orient",ui.Application.VersionNumber);
      if(!familyLoaded.Contains(d))FamilySetup.LoadBundledFamily(d);
      FamilySetup.UpgradeNumberVisibility(d,folder);
-     using(var t=new Transaction(d,"TC automatic label update")){t.Start();Engine.Sync(d);t.Commit();}
+     using(var t=new Transaction(d,"TC automatic label update")){t.Start();Engine.NormalizeMirrors(d);Engine.Sync(d);t.Commit();}
      familyLoaded.Add(d);
     } catch(Exception ex) {
      ui.Application.WriteJournalComment("TC Auto Orient automatic upgrade failed: "+ex.ToString(),false);

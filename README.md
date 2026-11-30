@@ -1,4 +1,4 @@
-# TC Auto Orient - Automatic Installer v7
+# TC Auto Orient - Automatic Installer v8
 
 Extract the complete ZIP and run **Install.cmd**. Select your installed Revit
 versions and click Install. If Revit is running, use **Close Revit and Retry**
@@ -10,12 +10,28 @@ needed zero-port visibility upgrade. No manual family loading, preparation,
 ribbon panel, or Update Labels command is required. Save the project normally
 to retain the loaded family and changes.
 
+## Left/right label and mirror correction (v8)
+
+Only left/right-facing (east/west) devices exchange the port-number and cable-ID
+positions from v7. Top/bottom-facing (north/south) devices keep the v7 mapping.
+
+With TC Auto Orient enabled, mirrored instances are automatically corrected
+on the next writable Revit idle callback. The correction keeps the same device
+ID, insertion point and facing, then synchronizes its labels. It creates no copy.
+Grouped devices and devices with automatic layout disabled are skipped. Unpin
+pinned devices to allow correction; unsupported corrections are rolled back and
+recorded in the Revit journal. Existing mirrored devices are also checked when
+a project opens. Model XY determines left/right and top/bottom as before.
+
+All three DLLs were rebuilt. The 2024 compatibility fixes below are retained.
+Live visual layout and mirror correction have not yet been verified in Revit.
+
 ## Revit 2024 launch fix (v7)
 
 The 2024 DLL now references the original 24.0.0.0 API, avoiding a dependency
 on the developer machine's 2024.3.60 update. Setup also removes Windows
 download-blocking metadata from the installed DLL after verifying its contents.
-The 2025/2026 DLLs and all supplied families are unchanged.
+In v7, the 2025/2026 DLLs and all supplied families were unchanged.
 
 Close Revit 2024, run Install.cmd, and select only 2024 to repair that version.
 The screenshot alone does not identify the exact exception; if launch still
@@ -40,7 +56,7 @@ the new family becomes available for placement automatically.
 
 ## Automatic behavior
 
-The v2 number/ID position swap remains in effect. Rotating or placing devices
+The v8 left/right-only number/ID correction is in effect. Rotating or placing devices
 updates their label arrangement. A port count of zero hides the port number;
 the cable ID and symbol remain visible. More than one port uses shading.
 
@@ -84,3 +100,4 @@ Revit 2024/2025/2026 builds, 139 orientation checks, 14 installer checks,
 2024/2025 install/uninstall, and setup form construction passed. No live Revit
 family-loading or ribbon-removal verification was performed for this release.
 See `VALIDATION.txt` for details and historical results.
+
