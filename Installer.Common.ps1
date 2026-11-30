@@ -146,6 +146,10 @@ function Install-TCPayload([object[]]$Payload, [string]$Stage) {
             if($familySource){Copy-Item -LiteralPath $familySource -Destination $family -Force}
             Write-TCManifest -Path $manifest -Assembly $dll
             Test-TCDeployment -Folder $item.Folder -Source $item.Source -FamilySource $familySource
+            # Extracted downloads may retain Zone.Identifier. .NET Framework
+            # can refuse these DLLs even when their contents and manifest match.
+            # Only unblock our DLL after payload integrity verification.
+            Unblock-File -LiteralPath $dll
             Write-Output "Verified Revit $($item.Version): $dll"
         }
     } catch {

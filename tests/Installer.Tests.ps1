@@ -9,7 +9,14 @@ try {
     $folder=Join-Path $stage 'User profile & test/Addins/2024'
     $familySource=Get-TCBundledFamily (Join-Path $PSScriptRoot '..') '2024'
     $payload=@([pscustomobject]@{Version='2024';Source=[IO.Path]::GetFullPath($BuiltDll);FamilySource=$familySource;Folder=$folder})
+    $downloaded=Join-Path $stage 'downloaded/TCAutoOrient.dll'
+    New-Item -ItemType Directory -Path (Split-Path -Parent $downloaded) | Out-Null
+    Copy-Item -LiteralPath $payload[0].Source -Destination $downloaded
+    Set-Content -LiteralPath $downloaded -Stream Zone.Identifier -Value "[ZoneTransfer]`r`nZoneId=3"
+    $payload[0].Source=$downloaded
     Install-TCPayload $payload $stage
+    $installedDll=Join-Path $folder 'TCAutoOrient/TCAutoOrient.dll'
+    Check (!(Get-Item -LiteralPath $installedDll -Stream Zone.Identifier -ErrorAction SilentlyContinue)) 'Installed DLL retains download blocking metadata.'
     Test-TCDeployment $folder $BuiltDll $familySource
     $installedFamily=Join-Path $folder 'TCAutoOrient/TC - Base Wall Drop AutoOrient.rfa'
     Check ((Get-FileHash -LiteralPath $installedFamily).Hash -eq (Get-FileHash -LiteralPath $familySource).Hash) 'Family deployment mismatch.'

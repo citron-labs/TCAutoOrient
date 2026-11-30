@@ -1,4 +1,4 @@
-# TC Auto Orient - Automatic Installer v6
+# TC Auto Orient - Automatic Installer v7
 
 Extract the complete ZIP and run **Install.cmd**. Select your installed Revit
 versions and click Install. If Revit is running, use **Close Revit and Retry**
@@ -9,6 +9,20 @@ Start Revit and open or create a project. The add-in automatically loads
 needed zero-port visibility upgrade. No manual family loading, preparation,
 ribbon panel, or Update Labels command is required. Save the project normally
 to retain the loaded family and changes.
+
+## Revit 2024 launch fix (v7)
+
+The 2024 DLL now references the original 24.0.0.0 API, avoiding a dependency
+on the developer machine's 2024.3.60 update. Setup also removes Windows
+download-blocking metadata from the installed DLL after verifying its contents.
+The 2025/2026 DLLs and all supplied families are unchanged.
+
+Close Revit 2024, run Install.cmd, and select only 2024 to repair that version.
+The screenshot alone does not identify the exact exception; if launch still
+fails, expand Show details and capture the exception text.
+
+Release builds for distribution use src/TCAutoOrient.csproj, which pins the
+original 2024 API. build.ps1 is an optional local build against installed APIs.
 
 ## Included updated families
 
@@ -65,8 +79,8 @@ Only this developer mode requires a compiler and matching reference packs.
 
 ## Validation
 
-Revit 2024/2025/2026 builds, 139 orientation checks, 13 installer checks,
-8 bundled DLL/family checks, 8 simulated close-process checks, isolated
+Revit 2024/2025/2026 builds, 139 orientation checks, 14 installer checks,
+9 bundled DLL/family checks, 8 simulated close-process checks, isolated
 2024/2025 install/uninstall, and setup form construction passed. No live Revit
 family-loading or ribbon-removal verification was performed for this release.
 See `VALIDATION.txt` for details and historical results.

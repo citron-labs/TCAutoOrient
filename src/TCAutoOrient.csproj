@@ -10,8 +10,8 @@
   <OutputPath>../artifacts/$(RevitVersion)/</OutputPath><AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
  </PropertyGroup>
  <ItemGroup Condition="'$(RevitVersion)'=='2024'">
-  <Reference Include="RevitAPI"><HintPath>$(RevitPath)/RevitAPI.dll</HintPath><Private>false</Private><ExternallyResolved>true</ExternallyResolved></Reference>
-  <Reference Include="RevitAPIUI"><HintPath>$(RevitPath)/RevitAPIUI.dll</HintPath><Private>false</Private><ExternallyResolved>true</ExternallyResolved></Reference>
+  <PackageReference Include="Nice3point.Revit.Api.RevitAPI" Version="2024.0.0" IncludeAssets="compile;build" PrivateAssets="all"/>
+  <PackageReference Include="Nice3point.Revit.Api.RevitAPIUI" Version="2024.0.0" IncludeAssets="compile;build" PrivateAssets="all"/>
  </ItemGroup>
  <ItemGroup Condition="'$(RevitVersion)'=='2025'">
   <PackageReference Include="Nice3point.Revit.Api.RevitAPI" Version="2025.0.2" IncludeAssets="compile;build" PrivateAssets="all"/>

@@ -3,6 +3,12 @@ $stage=New-TCStage
 $checks=0
 try {
     Copy-Item -LiteralPath "$PSScriptRoot/../binaries" -Destination $stage -Recurse
+    # The distributed 2024 DLL must load on the initial release, not require
+    # the developer machine's installed 2024 point update.
+    $assembly=[Reflection.Assembly]::ReflectionOnlyLoad([IO.File]::ReadAllBytes((Join-Path $stage 'binaries/2024/TCAutoOrient.dll')))
+    $apiReferences=@($assembly.GetReferencedAssemblies() | Where-Object {$_.Name -in @('RevitAPI','RevitAPIUI')})
+    if($apiReferences.Count -ne 2 -or @($apiReferences | Where-Object {$_.Version -ne [version]'24.0.0.0'}).Count){throw '2024 DLL requires a newer API update.'}
+    $checks++
     foreach($year in @('2024','2025','2026')) {
         $runtime=if($year -eq '2024'){4}else{8}
         $dll=Get-TCBundledAssembly $stage ([pscustomobject]@{Version=$year;Runtime=$runtime})
