@@ -1,4 +1,14 @@
-# TC Auto Orient - Automatic Installer v10
+# TC Auto Orient - Automatic Installer
+
+When an existing component is changed to a prepared AutoOrient family, the
+add-in enables automatic orientation for that component and recalculates its
+label layout on Revit's next writable idle callback. Devices already using a
+prepared family retain their manual automatic-orientation setting. Grouped
+devices are skipped.
+
+The port count belongs to the family type. Changing it in a project affects
+all instances of that type; project edits do not change the bundled family.
+The replacement workflow has not yet been verified end-to-end in live Revit.
 
 Extract the complete ZIP and run **Install.cmd**. Select your installed Revit
 versions and click Install. If Revit is running, use **Close Revit and Retry**
@@ -115,6 +125,5 @@ Revit 2024/2025/2026 builds, 139 orientation checks, 14 installer checks,
 2024/2025 install/uninstall, and setup form construction passed. No live Revit
 family-loading or ribbon-removal verification was performed for this release.
 See `VALIDATION.txt` for details and historical results.
-
 
 

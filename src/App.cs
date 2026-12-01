@@ -11,6 +11,8 @@ namespace TCAutoOrient {
   RotationUpdater updater;
   readonly HashSet<Document> pending=new HashSet<Document>();
   readonly HashSet<Document> familyLoaded=new HashSet<Document>();
+  readonly Dictionary<Document,HashSet<ElementId>> knownPrepared=new Dictionary<Document,HashSet<ElementId>>();
+  readonly Dictionary<Document,HashSet<ElementId>> replacements=new Dictionary<Document,HashSet<ElementId>>();
   bool initialScan=true;
   bool upgrading;
   public Result OnStartup(UIControlledApplication a) {
@@ -25,12 +27,29 @@ namespace TCAutoOrient {
    a.Idling+=UpgradePendingProjects;
    return Result.Succeeded;
   }
-  void DocumentOpened(object sender,DocumentOpenedEventArgs e){pending.Add(e.Document);}
-  void DocumentCreated(object sender,DocumentCreatedEventArgs e){pending.Add(e.Document);}
+  void Remember(Document d) {
+   if(d.IsFamilyDocument || knownPrepared.ContainsKey(d))return;
+   knownPrepared[d]=new HashSet<ElementId>(new FilteredElementCollector(d).OfClass(typeof(FamilyInstance)).OfCategory(BuiltInCategory.OST_DataDevices).Cast<FamilyInstance>().Where(FamilySetup.Prepared).Select(f=>f.Id));
+  }
+  void DocumentOpened(object sender,DocumentOpenedEventArgs e){Remember(e.Document);pending.Add(e.Document);}
+  void DocumentCreated(object sender,DocumentCreatedEventArgs e){Remember(e.Document);pending.Add(e.Document);}
   void DocumentChanged(object sender,DocumentChangedEventArgs e) {
    if(upgrading)return;
    var d=e.GetDocument();
    if(d.IsFamilyDocument)return;
+   Remember(d);
+   var known=knownPrepared[d];
+   foreach(var id in e.GetDeletedElementIds())known.Remove(id);
+   foreach(var id in e.GetAddedElementIds().Concat(e.GetModifiedElementIds()).Distinct()) {
+    var f=d.GetElement(id) as FamilyInstance;
+    bool prepared=f!=null && FamilySetup.Prepared(f);
+    if(prepared && !known.Contains(id)) {
+     HashSet<ElementId> ids;
+     if(!replacements.TryGetValue(d,out ids))replacements[d]=ids=new HashSet<ElementId>();
+     ids.Add(id);
+    }
+    if(prepared)known.Add(id);else known.Remove(id);
+   }
    // A prepared family may be loaded into a project after it was opened.
    if(e.GetAddedElementIds().Concat(e.GetModifiedElementIds()).Select(d.GetElement).Any(x=>
     x is Family && FamilySetup.Matches((Family)x) ||
@@ -42,7 +61,8 @@ namespace TCAutoOrient {
    var ui=sender as UIApplication;
    if(ui==null)return;
    familyLoaded.RemoveWhere(d=>!d.IsValidObject);
-   if(initialScan){foreach(Document d in ui.Application.Documents)pending.Add(d);initialScan=false;}
+   if(initialScan){foreach(Document d in ui.Application.Documents){Remember(d);pending.Add(d);}initialScan=false;}
+   foreach(var closed in knownPrepared.Keys.Where(x=>!x.IsValidObject).ToArray()){knownPrepared.Remove(closed);replacements.Remove(closed);}
    foreach(var d in pending.ToArray()) {
     if(!d.IsValidObject || d.IsFamilyDocument){pending.Remove(d);continue;}
     if(d.IsReadOnly || d.IsModifiable)continue;
@@ -54,7 +74,18 @@ namespace TCAutoOrient {
      var folder=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),"TC Auto Orient",ui.Application.VersionNumber);
      if(!familyLoaded.Contains(d))FamilySetup.LoadBundledFamily(d);
      FamilySetup.UpgradeNumberVisibility(d,folder);
-     using(var t=new Transaction(d,"TC automatic label update")){t.Start();Engine.NormalizeMirrors(d);Engine.Sync(d);t.Commit();}
+     using(var t=new Transaction(d,"TC automatic label update")){
+      t.Start();
+      HashSet<ElementId> ids;
+      if(replacements.TryGetValue(d,out ids))foreach(var id in ids) {
+       var f=d.GetElement(id) as FamilyInstance;
+       if(f==null || !FamilySetup.Prepared(f) || f.GroupId!=ElementId.InvalidElementId)continue;
+       var auto=f.LookupParameter(FamilySetup.Auto);
+       if(auto!=null && !auto.IsReadOnly && auto.AsInteger()!=1)auto.Set(1);
+      }
+      d.Regenerate();Engine.NormalizeMirrors(d);Engine.Sync(d);t.Commit();
+     }
+     replacements.Remove(d);
      familyLoaded.Add(d);
     } catch(Exception ex) {
      ui.Application.WriteJournalComment("TC Auto Orient automatic upgrade failed: "+ex.ToString(),false);
@@ -69,6 +100,7 @@ namespace TCAutoOrient {
    a.ControlledApplication.DocumentChanged-=DocumentChanged;
    pending.Clear();
    familyLoaded.Clear();
+   knownPrepared.Clear();replacements.Clear();
    if(updater!=null)UpdaterRegistry.UnregisterUpdater(updater.GetUpdaterId());return Result.Succeeded;
   }
  }
