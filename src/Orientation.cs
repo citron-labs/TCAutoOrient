@@ -10,10 +10,9 @@ namespace TCAutoOrient {
   }
   public static int LabelQuadrant(double x,double y,bool mirrored) {
    int q=Quadrant(x,y);
-   // Exchange north/south (top/bottom) pairs from v8 while retaining its
-   // east/west correction. Opposite pairs keep the same text rotation.
+   // Exchange the number and cable-ID positions for every direction.
    // Reflection compensation is needed until the idle callback unmirrors it.
-   return q<0?q:(q+(mirrored?2:0))%4;
+   return q<0?q:(q+(mirrored?0:2))%4;
   }
   public static string NumberFlag(int q) { return new[]{"# of Ports Tag","# of Ports Tag - Rotate","# of Ports Tag - Left","# of Ports Tag - Left Rotate"}[q]; }
   public static string CableFlag(int q) { return new[]{"Cable ID Tag","Cable ID Tag - Rotate","Cable ID Tag - Right","Cable ID Tag - Right Rotate"}[q]; }
