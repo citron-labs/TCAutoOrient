@@ -14,6 +14,16 @@ namespace TCAutoOrient {
    // Reflection compensation is needed until the idle callback unmirrors it.
    return q<0?q:(q+(mirrored?0:2))%4;
   }
+  // On a vertical work plane, local Y can be a face tangent or vertical.
+  // In plan the hosted symbol follows the plane, even when Space cycles
+  // the family's local axes. Use the plane's projected normal instead.
+  public static int FaceLabelQuadrant(double facingX,double facingY,bool mirrored,
+    bool hasFace,double normalX,double normalY,double normalZ) {
+   double n2=normalX*normalX+normalY*normalY;
+   if(!hasFace || double.IsNaN(n2) || double.IsInfinity(n2) || double.IsNaN(normalZ) || double.IsInfinity(normalZ) || n2<1e-12 || Math.Abs(normalZ)>=Math.Sqrt(n2))
+    return LabelQuadrant(facingX,facingY,mirrored);
+   return LabelQuadrant(normalX,normalY,mirrored);
+  }
   public static string NumberFlag(int q) { return new[]{"# of Ports Tag","# of Ports Tag - Rotate","# of Ports Tag - Left","# of Ports Tag - Left Rotate"}[q]; }
   public static string CableFlag(int q) { return new[]{"Cable ID Tag","Cable ID Tag - Rotate","Cable ID Tag - Right","Cable ID Tag - Right Rotate"}[q]; }
  }

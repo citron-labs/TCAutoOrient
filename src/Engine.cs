@@ -55,7 +55,10 @@ namespace TCAutoOrient {
    if(!Automatic(f))return false;
    // Face-hosted orientation is more reliable than LocationPoint.Rotation.
    var facing=f.FacingOrientation;
-   int q=Orientation.LabelQuadrant(facing.X,facing.Y,f.Mirrored);
+   var transform=f.GetTransform();
+   var normal=transform.BasisZ;
+   int q=Orientation.FaceLabelQuadrant(facing.X,facing.Y,f.Mirrored,f.HostFace!=null,
+    normal.X,normal.Y,normal.Z);
    if(q<0)return false;
    var p=f.LookupParameter(FamilySetup.Quadrant);
    if(p.IsReadOnly||p.AsInteger()==q)return false;

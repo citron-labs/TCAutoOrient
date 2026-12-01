@@ -2,21 +2,30 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using Autodesk.Revit.DB;
 using Autodesk.Revit.UI;
 using Autodesk.Revit.DB.Events;
 using Autodesk.Revit.UI.Events;
 namespace TCAutoOrient {
  public class App:IExternalApplication {
+  // Revit document wrappers can become invalid after close. Native hash/equality
+  // calls on such wrappers can throw while the idle queue removes them.
+  sealed class DocumentReferenceComparer:IEqualityComparer<Document> {
+   public bool Equals(Document a,Document b){return Object.ReferenceEquals(a,b);}
+   public int GetHashCode(Document d){return RuntimeHelpers.GetHashCode(d);}
+  }
+  static readonly IEqualityComparer<Document> documentComparer=new DocumentReferenceComparer();
   RotationUpdater updater;
-  readonly HashSet<Document> pending=new HashSet<Document>();
-  readonly HashSet<Document> familyLoaded=new HashSet<Document>();
-  readonly Dictionary<Document,HashSet<ElementId>> knownPrepared=new Dictionary<Document,HashSet<ElementId>>();
-  readonly Dictionary<Document,HashSet<ElementId>> replacements=new Dictionary<Document,HashSet<ElementId>>();
-  readonly Dictionary<Document,Dictionary<ElementId,XYZ>> sourcePositions=new Dictionary<Document,Dictionary<ElementId,XYZ>>();
-  readonly Dictionary<Document,Dictionary<ElementId,XYZ>> replacementPositions=new Dictionary<Document,Dictionary<ElementId,XYZ>>();
+  readonly HashSet<Document> pending=new HashSet<Document>(documentComparer);
+  readonly HashSet<Document> familyLoaded=new HashSet<Document>(documentComparer);
+  readonly Dictionary<Document,HashSet<ElementId>> knownPrepared=new Dictionary<Document,HashSet<ElementId>>(documentComparer);
+  readonly Dictionary<Document,HashSet<ElementId>> replacements=new Dictionary<Document,HashSet<ElementId>>(documentComparer);
+  readonly Dictionary<Document,Dictionary<ElementId,XYZ>> sourcePositions=new Dictionary<Document,Dictionary<ElementId,XYZ>>(documentComparer);
+  readonly Dictionary<Document,Dictionary<ElementId,XYZ>> replacementPositions=new Dictionary<Document,Dictionary<ElementId,XYZ>>(documentComparer);
   bool initialScan=true;
   bool upgrading;
+  string lastDiagnostic;
   public Result OnStartup(UIControlledApplication a) {
    updater=new RotationUpdater(a.ActiveAddInId);
    UpdaterRegistry.RegisterUpdater(updater,true);
@@ -30,7 +39,7 @@ namespace TCAutoOrient {
    return Result.Succeeded;
   }
   void Remember(Document d) {
-   if(d.IsFamilyDocument || knownPrepared.ContainsKey(d))return;
+   if(d.IsFamilyDocument || d.IsLinked || knownPrepared.ContainsKey(d))return;
    var instances=new FilteredElementCollector(d).OfClass(typeof(FamilyInstance)).OfCategory(BuiltInCategory.OST_DataDevices).Cast<FamilyInstance>().ToArray();
    knownPrepared[d]=new HashSet<ElementId>(instances.Where(FamilySetup.Prepared).Select(f=>f.Id));
    var positions=new Dictionary<ElementId,XYZ>();
@@ -42,7 +51,7 @@ namespace TCAutoOrient {
   void DocumentChanged(object sender,DocumentChangedEventArgs e) {
    if(upgrading)return;
    var d=e.GetDocument();
-   if(d.IsFamilyDocument)return;
+   if(d.IsFamilyDocument || d.IsLinked)return;
    Remember(d);
    var known=knownPrepared[d];
    var positions=sourcePositions[d];
@@ -75,11 +84,20 @@ namespace TCAutoOrient {
    if(upgrading)return;
    var ui=sender as UIApplication;
    if(ui==null)return;
+   if(Environment.GetEnvironmentVariable("TC_AUTO_ORIENT_DIAGNOSTICS")=="1" && ui.ActiveUIDocument!=null) {
+    foreach(var id in ui.ActiveUIDocument.Selection.GetElementIds()) {
+     var f=ui.ActiveUIDocument.Document.GetElement(id) as FamilyInstance;
+     if(f==null || !FamilySetup.Prepared(f))continue;
+     var tr=f.GetTransform();var p=f.Location as LocationPoint;
+     var entry="id="+id+" face="+(f.HostFace!=null)+" mirrored="+f.Mirrored+" facing="+f.FacingOrientation+" hand="+f.HandOrientation+" bx="+tr.BasisX+" by="+tr.BasisY+" bz="+tr.BasisZ+" rotation="+(p==null?"none":p.Rotation.ToString("R",System.Globalization.CultureInfo.InvariantCulture));
+     if(entry!=lastDiagnostic){ui.Application.WriteJournalComment("TC Auto Orient diagnostic "+entry,false);lastDiagnostic=entry;}
+    }
+   }
    familyLoaded.RemoveWhere(d=>!d.IsValidObject);
    if(initialScan){foreach(Document d in ui.Application.Documents){Remember(d);pending.Add(d);}initialScan=false;}
    foreach(var closed in knownPrepared.Keys.Where(x=>!x.IsValidObject).ToArray()){knownPrepared.Remove(closed);replacements.Remove(closed);sourcePositions.Remove(closed);replacementPositions.Remove(closed);}
    foreach(var d in pending.ToArray()) {
-    if(!d.IsValidObject || d.IsFamilyDocument){pending.Remove(d);continue;}
+    if(!d.IsValidObject || d.IsFamilyDocument || d.IsLinked){pending.Remove(d);continue;}
     if(d.IsReadOnly || d.IsModifiable)continue;
     // Family editing/reloading must run in a writable API context, outside
     // DocumentOpened, DocumentChanged and the dynamic model updater.

@@ -12,8 +12,11 @@ family retain their manual automatic-orientation setting.
 
 The port count belongs to the family type. Changing it in a project affects
 all instances of that type; project edits do not change the bundled family.
-The latest mirror and position corrections have not yet been verified in live
-Revit. Layouts use model directions; rotated views may appear different.
+Vertical-face instances use the projected face normal to select the label
+layout. Horizontal-face and level-based instances retain the
+existing plan-direction calculation. Layouts use model directions; rotated
+views may appear different. The latest vertical-face calculation has automated
+tests but still requires live Revit rotation verification.
 
 Existing prepared families with an older schema are checked in the family
 editor for the instance quadrant parameter and receive the zero-port
