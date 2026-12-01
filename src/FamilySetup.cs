@@ -40,16 +40,19 @@ namespace TCAutoOrient {
    return upgraded;
   }
   static bool UpgradeNumberVisibility(Document project,Family family,string folder) {
+   if(!family.IsEditable)return false;
    var symbols=family.GetFamilySymbolIds().Select(project.GetElement).Cast<FamilySymbol>().ToArray();
-   if(!symbols.Any(s=>s.LookupParameter(Quadrant)!=null))return false;
    if(symbols.Length>0 && symbols.All(s=>s.LookupParameter(Schema)!=null && s.LookupParameter(Schema).AsInteger()>=CurrentSchema))return false;
    var fd=project.Application.Documents.Cast<Document>().FirstOrDefault(x=>x.IsFamilyDocument && (x.Title==family.Name || x.Title==family.Name+".rfa"));
    bool closeFamily=fd==null;
    if(fd==null)fd=project.EditFamily(family);
    try {
+    var fm=fd.FamilyManager;
+    // The quadrant is an instance family parameter. It is not available on
+    // FamilySymbol, so checking symbols silently skipped older prepared families.
+    if(Param(fm,Quadrant)==null)return false;
     Directory.CreateDirectory(folder);
     fd.SaveAs(Path.Combine(folder,family.Name+".before-zero-hide-"+DateTime.Now.ToString("yyyyMMdd-HHmmss-fff")+".rfa"),new SaveAsOptions{OverwriteExistingFile=false});
-    var fm=fd.FamilyManager;
     using(var t=new Transaction(fd,"TC hide zero-port numbers")) {
      t.Start();
      SetNumberVisibility(fm);

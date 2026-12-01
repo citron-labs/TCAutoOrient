@@ -10,6 +10,11 @@ The port count belongs to the family type. Changing it in a project affects
 all instances of that type; project edits do not change the bundled family.
 The replacement workflow has not yet been verified end-to-end in live Revit.
 
+Existing prepared families with an older schema are checked in the family
+editor for the instance quadrant parameter and receive the zero-port
+visibility migration. The project type values are preserved. This migration
+has not been verified on another computer.
+
 Extract the complete ZIP and run **Install.cmd**. Select your installed Revit
 versions and click Install. If Revit is running, use **Close Revit and Retry**
 and save your work when Revit prompts you.
