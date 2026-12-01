@@ -10,35 +10,40 @@ namespace TCAutoOrient {
    return auto!=null && auto.AsInteger()==1;
   }
   // Run only from the writable idle callback, never from the dynamic updater.
-  public static void NormalizeMirrors(Document d) {
+  public static List<ElementId> NormalizeMirrors(Document d) {
+   var failures=new List<ElementId>();
    var instances=new FilteredElementCollector(d).OfClass(typeof(FamilyInstance)).OfCategory(BuiltInCategory.OST_DataDevices).Cast<FamilyInstance>().Where(Automatic).Where(f=>f.Mirrored).ToArray();
    foreach(var f in instances) {
-    try {
-     if(f.Pinned)throw new InvalidOperationException("Unpin this device to allow automatic mirror correction.");
-     using(var t=new SubTransaction(d)) {
-      t.Start();
-      var origin=f.GetTransform().Origin;
-      var facing=f.FacingOrientation;
-      // Reflect about the device's own facing plane, so the insertion point
-      // and facing direction remain fixed. mirrorCopies=false preserves its ID.
-      if(f.CanFlipHand) {
-       if(!f.flipHand())throw new InvalidOperationException("Revit could not flip the device hand.");
-      } else {
-       if(!ElementTransformUtils.CanMirrorElement(d,f.Id))throw new InvalidOperationException("Revit does not allow this device to be mirrored.");
-       var plane=Plane.CreateByNormalAndOrigin(f.HandOrientation,origin);
-       ElementTransformUtils.MirrorElements(d,new List<ElementId>{f.Id},plane,false);
-      }
-      d.Regenerate();
-      if(f.Mirrored || !f.GetTransform().Origin.IsAlmostEqualTo(origin) || !f.FacingOrientation.IsAlmostEqualTo(facing)) {
-       t.RollBack();
-       throw new InvalidOperationException("Mirror correction could not preserve the device position and facing.");
-      }
-      t.Commit();
-     }
-    } catch(Exception ex) {
-     d.Application.WriteJournalComment("TC Auto Orient mirror correction skipped device "+f.Id+": "+ex.Message,false);
-    }
+    if(f.Pinned){failures.Add(f.Id);d.Application.WriteJournalComment("TC Auto Orient mirror correction skipped pinned device "+f.Id,false);continue;}
+    string failure=null;
+    // Hand flipping and geometric reflection are not equivalent in every
+    // family. Roll back an unsuccessful hand flip before trying reflection.
+    bool corrected=f.CanFlipHand && TryUnmirror(d,f,true,out failure);
+    if(!corrected)corrected=TryUnmirror(d,f,false,out failure);
+    if(!corrected){failures.Add(f.Id);d.Application.WriteJournalComment("TC Auto Orient mirror correction skipped device "+f.Id+": "+failure,false);}
    }
+   return failures;
+  }
+  static bool TryUnmirror(Document d,FamilyInstance f,bool handFlip,out string failure) {
+   failure=null;
+   try {
+    using(var t=new SubTransaction(d)) {
+     t.Start();
+     var origin=f.GetTransform().Origin;
+     var facing=f.FacingOrientation;
+     if(handFlip) {
+      if(!f.flipHand())throw new InvalidOperationException("Revit could not flip the device hand.");
+     } else {
+      if(!ElementTransformUtils.CanMirrorElement(d,f.Id))throw new InvalidOperationException("Revit does not allow this device to be mirrored.");
+      var plane=Plane.CreateByNormalAndOrigin(f.HandOrientation,origin);
+      ElementTransformUtils.MirrorElements(d,new List<ElementId>{f.Id},plane,false);
+     }
+     d.Regenerate();
+     if(f.Mirrored || !f.GetTransform().Origin.IsAlmostEqualTo(origin) || !f.FacingOrientation.IsAlmostEqualTo(facing))
+      throw new InvalidOperationException("Mirror correction could not preserve the device position and facing.");
+     t.Commit();return true;
+    }
+   } catch(Exception ex) {failure=ex.Message;return false;}
   }
   public static int Sync(Document d) {
    if(d.IsFamilyDocument)return 0;

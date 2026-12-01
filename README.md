@@ -1,14 +1,19 @@
 # TC Auto Orient - Automatic Installer
 
 When an existing component is changed to a prepared AutoOrient family, the
-add-in enables automatic orientation for that component and recalculates its
-label layout on Revit's next writable idle callback. Devices already using a
-prepared family retain their manual automatic-orientation setting. Grouped
-devices are skipped.
+add-in enables automatic orientation and recalculates its label layout on
+Revit's next writable idle callback. If Revit preserves the element ID, the
+add-in also checks the previous insertion point and attempts to restore it.
+Mirrored devices are corrected with a hand flip or, if that does not clear
+the mirror, a geometric reflection. These operations preserve the insertion
+point and facing when Revit permits them. Revit reports replacement failures
+for grouped, pinned or constrained devices. Devices already using a prepared
+family retain their manual automatic-orientation setting.
 
 The port count belongs to the family type. Changing it in a project affects
 all instances of that type; project edits do not change the bundled family.
-The replacement workflow has not yet been verified end-to-end in live Revit.
+The latest mirror and position corrections have not yet been verified in live
+Revit. Layouts use model directions; rotated views may appear different.
 
 Existing prepared families with an older schema are checked in the family
 editor for the instance quadrant parameter and receive the zero-port
